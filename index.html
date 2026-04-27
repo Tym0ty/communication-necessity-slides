@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Communication Is Necessary for Robust Decentralized RMFS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* === MANDATORY VIEWPORT BASE (frontend-slides) === */
+html, body { height: 100%; overflow-x: hidden; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+.slide {
+  width: 100vw; height: 100vh; height: 100dvh;
+  overflow: hidden; scroll-snap-align: start;
+  display: flex; flex-direction: column; position: relative;
+}
+.slide-content {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  max-height: 100%; overflow: hidden; padding: var(--slide-padding);
+}
+:root {
+  --title-size: clamp(1.55rem, 3.5vw, 2.7rem);
+  --h2-size:    clamp(1.1rem, 2.3vw, 1.65rem);
+  --h3-size:    clamp(0.92rem, 1.55vw, 1.12rem);
+  --body-size:  clamp(0.78rem, 1.12vw, 1rem);
+  --small-size: clamp(0.66rem, 0.88vw, 0.8rem);
+  --mono-size:  clamp(0.7rem,  1.0vw, 0.92rem);
+  --slide-padding: clamp(1.4rem, 3.2vw, 3.2rem);
+  --content-gap: clamp(0.6rem, 1.4vw, 1.4rem);
+  --element-gap: clamp(0.3rem, 0.8vw, 0.8rem);
+}
+img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+@media (max-height: 700px) { :root { --slide-padding: clamp(1rem,2.4vw,2rem); --title-size: clamp(1.3rem,3vw,2.1rem); --body-size: clamp(0.72rem,1vw,0.9rem);} }
+@media (max-height: 600px) { :root { --slide-padding: 1rem; --title-size: 1.4rem; --body-size: 0.78rem;} .nav-dots,.decorative{display:none;} }
+@media (max-height: 500px) { :root { --slide-padding: 0.6rem; --title-size: 1.15rem; --body-size: 0.7rem;} }
+@media (max-width: 600px)  { :root { --title-size: clamp(1.2rem,5.5vw,1.8rem);} .two-col,.three-col,.grid-2x2{grid-template-columns:1fr !important;} }
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .2s !important; }
+  html { scroll-behavior: auto; }
+  .heading-rule, .draw-line { stroke-dashoffset: 0 !important; animation: none !important; }
+}
+
+/* === THEME: FIELD NOTES === */
+:root {
+  --paper:    #f3ecdf;
+  --paper-2:  #ebe2d0;
+  --paper-3:  #fbf6ec;
+  --ink:      #161311;
+  --ink-soft: #3a342e;
+  --rule:     #c9bda5;
+  --ox:       #8a2231;
+  --ox-deep:  #5e1620;
+  --ox-bright:#d4856a;
+  --teal:     #1f4d4a;
+  --teal-bright:#3b8b86;
+  --blue:     #1654b8;
+  --amber:    #b8771a;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Instrument Sans", "Helvetica Neue", sans-serif;
+  font-size: var(--body-size);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle dot-grid paper texture on every slide */
+.slide::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(22,19,17,0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: 0 0;
+  opacity: 0.5;
+  z-index: 0;
+}
+.slide-content { position: relative; z-index: 1; }
+
+/* Slide chrome */
+.chrome {
+  position: absolute; top: clamp(0.8rem, 1.6vw, 1.4rem);
+  left: var(--slide-padding); right: var(--slide-padding);
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(0.62rem, 0.78vw, 0.78rem);
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  z-index: 2;
+}
+.chrome .mark { color: var(--ox); font-weight: 700; }
+.chrome .pageno::before { content: "—  "; color: var(--rule); }
+
+/* Eyebrow */
+.eyebrow {
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(0.62rem, 0.82vw, 0.82rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ox);
+  margin: 0 0 clamp(0.4rem, 0.8vw, 0.7rem) 0;
+  display: flex; align-items: center; gap: 0.6rem;
+}
+.eyebrow::before {
+  content: ""; width: 0; height: 2px; background: var(--ox);
+  transition: width 0.6s cubic-bezier(.2,.7,.2,1) 0.2s;
+}
+.slide.is-active .eyebrow::before { width: clamp(1.4rem, 3vw, 2.4rem); }
+
+/* Headings — rule below draws in */
+h1, h2, h3 { font-family: "Fraunces", "Iowan Old Style", Georgia, serif; font-weight: 500; color: var(--ink); margin: 0; font-variation-settings: "opsz" 96, "SOFT" 30; }
+h1 {
+  font-size: var(--title-size);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: clamp(0.6rem, 1.4vw, 1.2rem);
+  position: relative;
+  padding-bottom: clamp(0.5rem, 1vw, 0.9rem);
+  border-bottom: 1px solid var(--rule);
+}
+h1::after {
+  content: ""; position: absolute; left: 0; bottom: -1px;
+  width: 0; height: 2px; background: var(--ox);
+  transition: width 0.9s cubic-bezier(.2,.7,.2,1) 0.35s;
+}
+.slide.is-active h1::after { width: clamp(3rem, 6vw, 5rem); }
+h2 { font-size: var(--h2-size); line-height: 1.15; margin-bottom: 0.4rem; }
+h3 { font-size: var(--h3-size); font-family: "Instrument Sans", sans-serif; font-weight: 600; letter-spacing: 0.01em; color: var(--teal); }
+
+p { margin: 0.5em 0; }
+strong { color: var(--ox-deep); font-weight: 600; }
+em { font-style: italic; color: var(--ink-soft); }
+code, .mono { font-family: "JetBrains Mono", monospace; font-size: var(--mono-size); }
+code { background: var(--paper-2); padding: 1px 6px; border-radius: 3px; color: var(--ox-deep); }
+
+ul, ol { margin: 0.4em 0; padding-left: 1.3em; }
+ul { list-style: none; padding-left: 0; }
+ul li { position: relative; padding-left: 1.1em; margin: 0.35em 0; }
+ul li::before {
+  content: "▸"; position: absolute; left: 0; top: 0.05em;
+  color: var(--ox); font-size: 0.85em;
+  transition: transform 0.3s;
+}
+ul li:hover::before { transform: translateX(3px); }
+ol { padding-left: 0; counter-reset: ol; }
+ol li {
+  position: relative; padding-left: 2.2em; margin: 0.5em 0;
+  counter-increment: ol;
+}
+ol li::before {
+  content: counter(ol, decimal-leading-zero);
+  position: absolute; left: 0; top: 0.05em;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78em; font-weight: 700;
+  color: var(--ox); letter-spacing: 0.05em;
+}
+
+blockquote {
+  margin: 0.6em 0;
+  padding: 0.6em 0 0.6em 1.1em;
+  border-left: 3px solid var(--ox);
+  background: linear-gradient(90deg, rgba(138,34,49,0.06), transparent 60%);
+  font-family: "Fraunces", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(0.95rem, 1.5vw, 1.25rem);
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.cite { font-family: "JetBrains Mono", monospace; font-size: var(--small-size); color: var(--ink-soft); display: block; margin-top: 0.6em; }
+
+/* Layout primitives */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2vw, 2rem); align-items: center; }
+.two-col.media-text { grid-template-columns: 1.1fr 1fr; }
+.two-col.text-media { grid-template-columns: 1fr 1.1fr; }
+.three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(0.7rem, 1.5vw, 1.2rem); }
+.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(0.7rem, 1.4vw, 1.2rem); }
+
+figure { margin: 0; text-align: center; }
+figure img {
+  max-height: min(46vh, 360px);
+  border: 1px solid var(--rule);
+  background: #fff;
+  padding: 8px;
+  box-shadow: 4px 4px 0 var(--paper-2);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+.slide.is-active figure img { animation: fig-in 1s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes fig-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); box-shadow: 0 0 0 var(--paper-2); }
+  to   { opacity: 1; transform: none; box-shadow: 4px 4px 0 var(--paper-2); }
+}
+figure:hover img { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--paper-2); }
+figcaption { font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.5em; font-style: italic; }
+
+/* Cards */
+.card {
+  background: rgba(255,251,243,0.55);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--teal);
+  padding: clamp(0.7rem, 1.4vw, 1.1rem) clamp(0.8rem, 1.4vw, 1.2rem);
+  border-radius: 2px;
+  transition: transform 0.35s cubic-bezier(.2,.7,.2,1), box-shadow 0.35s, border-left-color 0.35s;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 5px 6px 0 var(--paper-2);
+  border-left-color: var(--ox);
+}
+.card.ox { border-left-color: var(--ox); }
+.card.ox:hover { border-left-color: var(--ox-deep); }
+.card h3 { margin-bottom: 0.3em; }
+.card p { font-size: clamp(0.74rem, 1.05vw, 0.92rem); line-height: 1.4; margin: 0.3em 0; }
+
+.pill {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(0.6rem, 0.85vw, 0.75rem);
+  background: var(--ink); color: var(--paper);
+  padding: 2px 9px; border-radius: 999px;
+  margin-right: 0.3em; letter-spacing: 0.04em;
+}
+.pill.ox { background: var(--ox); }
+.pill.teal { background: var(--teal); }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 0.5em 0; font-size: clamp(0.7rem, 1vw, 0.86rem); }
+thead th {
+  text-align: left; font-family: "JetBrains Mono", monospace; font-weight: 700;
+  font-size: clamp(0.6rem, 0.85vw, 0.74rem); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--ink-soft); padding: 0.4em 0.6em; border-bottom: 1.5px solid var(--ink);
+}
+tbody td { padding: 0.4em 0.6em; border-bottom: 1px solid var(--rule); transition: background 0.2s; }
+tbody tr:hover td { background: rgba(138,34,49,0.05); }
+tbody td:first-child { font-weight: 600; color: var(--ox-deep); }
+
+/* === LEAD SLIDES === */
+.slide.lead { background: var(--ink); color: var(--paper); }
+.slide.lead::before {
+  background-image:
+    radial-gradient(rgba(243,236,223,0.06) 1px, transparent 1px);
+  opacity: 1;
+}
+.slide.lead::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(800px circle at 18% 22%, rgba(138,34,49,0.18), transparent 55%),
+    radial-gradient(700px circle at 82% 78%, rgba(31,77,74,0.14), transparent 55%);
+  animation: aura-drift 16s ease-in-out infinite alternate;
+}
+@keyframes aura-drift {
+  from { transform: translate(0,0) scale(1); }
+  to   { transform: translate(-30px, 20px) scale(1.05); }
+}
+.slide.lead h1 { color: var(--paper); font-size: clamp(2rem, 5.5vw, 4.4rem); border-bottom: none; padding-bottom: 0; }
+.slide.lead h1::after { background: var(--ox); width: 0; height: 3px; position: static; display: block; margin-top: clamp(0.8rem, 1.6vw, 1.4rem); transition: width 1.2s cubic-bezier(.2,.7,.2,1) 0.5s; }
+.slide.lead.is-active h1::after { width: clamp(4rem, 8vw, 7rem); }
+.slide.lead h3 { color: var(--paper); opacity: 0.85; }
+.slide.lead .eyebrow { color: var(--ox-bright); }
+.slide.lead .eyebrow::before { background: var(--ox-bright); }
+.slide.lead .chrome { color: rgba(243,236,223,0.55); }
+.slide.lead .chrome .mark { color: var(--ox-bright); }
+.slide.lead .byline {
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(0.72rem, 1vw, 0.92rem);
+  color: rgba(243,236,223,0.7);
+  margin-top: clamp(1.2rem, 2.5vw, 2rem);
+  letter-spacing: 0.06em;
+}
+.slide.lead .byline strong { color: var(--paper); font-weight: 600; }
+.slide.lead .conclusion-stack {
+  display: grid; gap: clamp(0.6rem, 1.4vw, 1.2rem);
+  margin-top: clamp(1rem, 2vw, 1.6rem);
+}
+.slide.lead .conclusion-stack > div {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.1rem, 2.4vw, 1.85rem);
+  line-height: 1.25;
+  padding-left: clamp(0.8rem, 1.4vw, 1.2rem);
+  border-left: 2px solid var(--ox);
+}
+
+/* === STAGGERED REVEAL — replays on slide entry === */
+.reveal > * {
+  opacity: 0; transform: translateY(14px);
+}
+.slide.is-active .reveal > * {
+  animation: rise 0.7s cubic-bezier(.2,.7,.2,1) forwards;
+}
+.slide.is-active .reveal > *:nth-child(1){ animation-delay: 0.10s; }
+.slide.is-active .reveal > *:nth-child(2){ animation-delay: 0.22s; }
+.slide.is-active .reveal > *:nth-child(3){ animation-delay: 0.34s; }
+.slide.is-active .reveal > *:nth-child(4){ animation-delay: 0.46s; }
+.slide.is-active .reveal > *:nth-child(5){ animation-delay: 0.58s; }
+.slide.is-active .reveal > *:nth-child(6){ animation-delay: 0.70s; }
+.slide.is-active .reveal > *:nth-child(7){ animation-delay: 0.82s; }
+.slide.is-active .reveal > *:nth-child(8){ animation-delay: 0.94s; }
+.slide.is-active .reveal > *:nth-child(9){ animation-delay: 1.06s; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+/* Numeric/data */
+.bignum {
+  font-family: "Fraunces", serif;
+  font-variation-settings: "opsz" 144, "wght" 400;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  line-height: 1; color: var(--ox);
+  letter-spacing: -0.02em;
+  display: flex; align-items: baseline; gap: 0.15em;
+}
+.bignum .unit { font-size: 0.45em; color: var(--ink); font-variation-settings: "opsz" 30, "wght" 500; letter-spacing: 0; }
+.bignum-label { font-family: "JetBrains Mono", monospace; font-size: var(--small-size); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.3em; }
+
+/* Outline list */
+.outline-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(0.4rem, 0.9vw, 0.8rem) clamp(1.4rem, 3vw, 2.4rem); }
+.outline-list li { padding-left: 0; margin: 0; display: flex; gap: 0.8em; align-items: baseline; font-size: clamp(0.78rem, 1.05vw, 0.95rem); transition: transform 0.25s; }
+.outline-list li::before { display: none; }
+.outline-list li:hover { transform: translateX(4px); }
+.outline-list .num {
+  font-family: "JetBrains Mono", monospace; font-size: 0.8em; font-weight: 700;
+  color: var(--ox); min-width: 1.6em;
+}
+
+/* Compact slide variant */
+.compact { font-size: clamp(0.74rem, 1.02vw, 0.92rem); }
+.compact h1 { font-size: clamp(1.3rem, 2.8vw, 2rem); }
+.compact .card p { font-size: clamp(0.7rem, 0.98vw, 0.86rem); }
+
+/* References */
+.refs { font-family: "JetBrains Mono", monospace; font-size: clamp(0.62rem, 0.85vw, 0.76rem); line-height: 1.55; column-count: 2; column-gap: clamp(1.2rem, 2vw, 2rem); }
+.refs p { margin: 0 0 0.7em 0; break-inside: avoid; }
+.refs em { color: var(--teal); font-style: italic; }
+
+/* Nav dots */
+.nav-dots {
+  position: fixed; right: clamp(0.8rem, 1.4vw, 1.4rem); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 8px; z-index: 100;
+}
+.nav-dots a {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(22,19,17,0.18); border: none; padding: 0;
+  transition: all 0.25s;
+}
+.nav-dots a:hover { background: var(--ox); transform: scale(1.4); }
+.nav-dots a.active { background: var(--ox); height: 18px; border-radius: 4px; }
+
+
+/* === Per-slide abbreviation footer — only the acronyms used on that slide === */
+.slide-abbr {
+  position: relative; z-index: 2;
+  margin: 0 var(--slide-padding) clamp(0.5rem, 1vw, 0.9rem);
+  padding-top: clamp(0.4rem, 0.8vw, 0.7rem);
+  border-top: 1px dashed var(--rule);
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(0.55rem, 0.78vw, 0.72rem);
+  color: var(--ink-soft);
+  letter-spacing: 0.03em;
+  display: flex; gap: clamp(0.7rem, 1.3vw, 1.4rem);
+  flex-wrap: wrap; align-items: baseline;
+}
+.slide-abbr::before {
+  content: "abbr";
+  font-size: 0.85em; color: var(--ox); font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  margin-right: 0.2em;
+}
+.slide-abbr .ab strong { color: var(--ox-deep); font-weight: 700; margin-right: 0.3em; }
+.slide-abbr .ab + .ab { padding-left: 0; }
+@media (max-height: 600px) { .slide-abbr { display: none; } }
+
+/* Claim quote */
+.claim-quote {
+  font-family: "Fraunces", Georgia, serif;
+  font-variation-settings: "opsz" 144, "SOFT" 50;
+  font-size: clamp(1.1rem, 2.3vw, 1.85rem);
+  line-height: 1.3;
+  border-left: 4px solid var(--ox);
+  padding: 0.4em 0 0.4em 1em;
+  margin: 0 0 1em 0;
+  color: var(--ink);
+}
+.claim-quote strong { color: var(--ox-deep); }
+
+/* Stats row */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 2vw, 2rem); margin-top: clamp(0.6rem, 1.2vw, 1rem); }
+.stats-row .stat { border-top: 1.5px solid var(--ink); padding-top: 0.5em; position: relative; overflow: hidden; }
+.stats-row .stat::before {
+  content: ""; position: absolute; top: -1.5px; left: 0; height: 1.5px;
+  width: 0; background: var(--ox); transition: width 0.8s cubic-bezier(.2,.7,.2,1);
+}
+.slide.is-active .stats-row .stat::before { width: 100%; }
+.slide.is-active .stats-row .stat:nth-child(2)::before { transition-delay: 0.18s; }
+.slide.is-active .stats-row .stat:nth-child(3)::before { transition-delay: 0.36s; }
+.stats-row .stat .label { font-family: "JetBrains Mono", monospace; font-size: var(--small-size); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.stats-row .stat .val { font-family: "Fraunces", serif; font-size: clamp(1.4rem, 2.8vw, 2.2rem); color: var(--ox); display: block; line-height: 1.1; margin-top: 0.2em; }
+.stats-row .stat .sub { font-size: var(--small-size); color: var(--ink-soft); display: block; margin-top: 0.2em; }
+
+/* === STATEBEACON pulsing dot === */
+.beacon-emblem {
+  position: relative; width: clamp(120px, 18vw, 200px); aspect-ratio: 1; margin: 0 auto;
+  display: flex; align-items: center; justify-content: center;
+}
+.beacon-emblem .core {
+  width: 18%; aspect-ratio: 1; background: var(--ox); border-radius: 50%;
+  box-shadow: 0 0 18px rgba(138,34,49,0.5);
+  z-index: 3; position: relative;
+}
+.beacon-emblem .ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--ox); opacity: 0;
+  animation: beacon-pulse 2.6s cubic-bezier(.2,.7,.2,1) infinite;
+}
+.beacon-emblem .ring:nth-child(2) { animation-delay: 0.6s; }
+.beacon-emblem .ring:nth-child(3) { animation-delay: 1.2s; }
+.beacon-emblem .ring:nth-child(4) { animation-delay: 1.8s; }
+@keyframes beacon-pulse {
+  0%   { transform: scale(0.18); opacity: 0.8; border-width: 3px; }
+  80%  { opacity: 0.0; }
+  100% { transform: scale(1.0); opacity: 0; border-width: 1px; }
+}
+.beacon-payload {
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(0.62rem, 0.85vw, 0.78rem);
+  text-align: center; margin-top: 0.4em; color: var(--ink-soft);
+}
+
+/* === SVG chart for Expected Signature === */
+.draw-line { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; }
+.slide.is-active .draw-line.l1 { animation: draw 1.4s ease-out 0.5s forwards; }
+.slide.is-active .draw-line.l2 { animation: draw 1.4s ease-out 1.0s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.chart-dot { opacity: 0; }
+.slide.is-active .chart-dot { animation: pop 0.4s ease-out forwards; }
+.slide.is-active .chart-dot.d1 { animation-delay: 0.6s; }
+.slide.is-active .chart-dot.d2 { animation-delay: 0.85s; }
+.slide.is-active .chart-dot.d3 { animation-delay: 1.10s; }
+.slide.is-active .chart-dot.d4 { animation-delay: 1.35s; }
+@keyframes pop { from { opacity: 0; transform: scale(0); transform-origin: center; } to { opacity: 1; transform: scale(1); } }
+.chart-label { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.08em; }
+.chart-axis { stroke: var(--ink); stroke-width: 1.2; }
+.chart-grid { stroke: var(--rule); stroke-width: 0.8; stroke-dasharray: 2 4; }
+
+/* Marker badge for "new figure" */
+.fig-tag {
+  position: absolute; top: 8px; left: 8px;
+  font-family: "JetBrains Mono", monospace; font-size: 0.62rem;
+  background: var(--ox); color: var(--paper);
+  padding: 2px 7px; border-radius: 2px; letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+figure { position: relative; }
+</style>
+</head>
+<body>
+
+<nav class="nav-dots" aria-label="slide navigation"></nav>
+
+
+<!-- ========================================
+     SLIDE 1 · TITLE
+     ======================================== -->
+<section class="slide lead" id="s1">
+  <div class="chrome"><span class="mark">RAWSIM · TEEP-IM</span><span class="pageno">01 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Research Presentation</p>
+    <h1>Communication Is Necessary<br>for Robust Decentralized RMFS</h1>
+    <p class="byline"><strong>Brendan TM</strong> &nbsp;·&nbsp; TEEP-IM / RAWSIM &nbsp;·&nbsp; 2026</p>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span></div>
+</section>
+
+<!-- ========================================
+     SLIDE 2 · OUTLINE
+     ======================================== -->
+<section class="slide" id="s2">
+  <div class="chrome"><span class="mark">§ 00 · OUTLINE</span><span class="pageno">02 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Roadmap</p>
+    <h1>Outline</h1>
+    <ul class="outline-list">
+      <li><span class="num">01</span><span><strong>Problem</strong> — coordination under partial observability</span></li>
+      <li><span class="num">02</span><span><strong>Claim</strong> — minimal peer comm is necessary, not optional</span></li>
+      <li><span class="num">03</span><span><strong>Why</strong> — four converging arguments</span></li>
+      <li><span class="num">04</span><span><strong>Evidence</strong> — wireless &amp; 5G are mature</span></li>
+      <li><span class="num">05</span><span><strong>Baselines</strong> — DDQN (paper), ROS (rule-heavy), and implemented World Model + CMA-ES</span></li>
+      <li><span class="num">06</span><span><strong>Method</strong> — decentralized policy + StateBeacon</span></li>
+      <li><span class="num">07</span><span><strong>Budget</strong> — channel ≈ 4 kbps, well inside link</span></li>
+      <li><span class="num">08</span><span><strong>Transport</strong> — Zenoh / MQTT / OPC&nbsp;UA-TSN</span></li>
+      <li><span class="num">09</span><span><strong>Experiments</strong> — ablation over K, loss, latency</span></li>
+      <li><span class="num">10</span><span><strong>Discussion</strong> — contributions, conclusion</span></li>
+    </ul>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>DDQN</strong>Double Deep Q-Network</span>
+    <span class="ab"><strong>TSN</strong>Time-Sensitive Networking</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 3 · RMFS SETTING
+     ======================================== -->
+<section class="slide" id="s3">
+  <div class="chrome"><span class="mark">§ 01 · PROBLEM</span><span class="pageno">03 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">The setting</p>
+    <h1>The RMFS Setting</h1>
+    <div class="two-col media-text">
+      <figure>
+        <img src="figures/rawsim_fig1_rmfs_workflow.png" alt="RMFS workflow">
+        <figcaption>Pods shuttled between storage, pick stations, and replenishment. <em>Merschformann et al., 2018, Fig. 1.</em></figcaption>
+      </figure>
+      <div>
+        <h3>Operating regime</h3>
+        <ul>
+          <li>Fleet of <strong>O(10²) AGVs</strong> on a shared grid</li>
+          <li>Many-to-one flows at pick stations → <strong>intersecting intents</strong></li>
+          <li>Sensing: pose, local occupancy, own path</li>
+          <li><em>Hidden:</em> peer's next task, turn, stop</li>
+        </ul>
+        <h3 style="margin-top:0.9em">Failure mode</h3>
+        <ul>
+          <li>Coordination misses → <strong>collisions, deadlock, throughput collapse</strong></li>
+          <li>Density amplifies the cost of guessing intent</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span>
+    <span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 4 · RESEARCH CLAIM
+     ======================================== -->
+<section class="slide" id="s4">
+  <div class="chrome"><span class="mark">§ 02 · CLAIM</span><span class="pageno">04 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Research claim</p>
+    <h1>Research Claim</h1>
+    <p class="claim-quote">
+      In dense RMFS traffic, <strong>local sensing alone is insufficient</strong> for robust multi-AGV coordination. <strong>Minimal peer communication</strong> is the practical condition for closing the safety gap toward centralized-quality behavior.
+    </p>
+    <div class="grid-2x2" style="margin-top:0.4em">
+      <div class="card">
+        <h3>Research question</h3>
+        <p>Can decentralized control with <em>lightweight</em> communication beat no-comm decentralization on collision safety — without paying heavy bandwidth cost?</p>
+      </div>
+      <div class="card ox">
+        <h3>Falsifiable prediction</h3>
+        <p>Ablating the channel (<code>K → 0</code>) materially raises collisions at fixed compute. Restoring <code>K &gt; 0</code> closes most of the gap at <strong>&lt; 5 kbps</strong>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span>
+    <span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 5 · WHY (4 cards)
+     ======================================== -->
+<section class="slide compact" id="s5">
+  <div class="chrome"><span class="mark">§ 03 · WHY</span><span class="pageno">05 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Four converging arguments</p>
+    <h1>Why Communication Becomes Necessary</h1>
+    <div class="grid-2x2">
+      <div class="card ox">
+        <h3>01 · Partial observability hides intent</h3>
+        <p>Local sensors see <em>geometry</em>, not <em>decisions</em>. RMFS is a <strong>Dec-POMDP</strong> in which a stopped neighbor could be idle, picking, or about to turn — and the policy cannot tell which.</p>
+      </div>
+      <div class="card ox">
+        <h3>02 · Reactive control breaks under density</h3>
+        <p>Without shared intent, two AGVs in a corridor resolve a conflict only by trial-and-error backoff. At pick stations these micro-failures <strong>compound</strong> into deadlock.</p>
+      </div>
+      <div class="card ox">
+        <h3>03 · Networked-MARL needs a comm graph</h3>
+        <p>Zhang et al. (2018): fully decentralized actor–critic converges <em>only</em> over a connected graph. Drop the edges → consensus vanishes → <strong>no convergence guarantee</strong>.</p>
+      </div>
+      <div class="card ox">
+        <h3>04 · Empirical precedent points at RMFS</h3>
+        <p>Liu et al. (2021): non-comm avoidance works only in sparse grids with disjoint targets. They flag <strong>intersecting flows</strong> as the breaking regime — exactly RMFS.</p>
+      </div>
+    </div>
+    <small class="cite">Gielis et al. (2022) · Zhang et al. (2018) · Liu et al. (2021)</small>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span>
+    <span class="ab"><strong>Dec-POMDP</strong>Decentralized Partially Observable Markov Decision Process</span>
+    <span class="ab"><strong>MARL</strong>Multi-Agent Reinforcement Learning</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 6 · WIRELESS TIMELINE
+     ======================================== -->
+<section class="slide" id="s6">
+  <div class="chrome"><span class="mark">§ 04 · EVIDENCE</span><span class="pageno">06 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">State of the art</p>
+    <h1>Wireless Comm for Multi-Robot Is Mature</h1>
+    <div class="two-col media-text">
+      <figure>
+        <img src="figures/gielis_fig2_wireless_timeline.png" alt="Wireless comm standards timeline">
+        <figcaption>Acoustic LAN → ZigBee / Wi-Fi → LoRaWAN / 5G URLLC. <em>Gielis et al., 2022, Fig. 2.</em></figcaption>
+      </figure>
+      <div>
+        <h3>Twenty years of progress</h3>
+        <div class="stats-row" style="grid-template-columns:1fr;gap:0.7rem">
+          <div class="stat"><span class="label">Throughput</span><span class="val">kbps → Gbps</span><span class="sub">six orders of magnitude</span></div>
+          <div class="stat"><span class="label">Latency</span><span class="val">100s ms → sub-ms</span><span class="sub">5G URLLC</span></div>
+          <div class="stat"><span class="label">Density</span><span class="val">tens → 10³</span><span class="sub">devices per cell</span></div>
+        </div>
+        <p style="margin-top:0.8em"><strong>Implication.</strong> "Wireless is too slow" no longer holds — the question is now a <em>design</em> one: how minimal can the channel be?</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>URLLC</strong>Ultra-Reliable Low-Latency Communication</span></div>
+</section>
+
+<!-- ========================================
+     SLIDE 7 · NEW · 5G IN PRACTICE (Çelik 2024)
+     ======================================== -->
+<section class="slide" id="s7">
+  <div class="chrome"><span class="mark">§ 04 · EVIDENCE</span><span class="pageno">07 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">From standards to factory floors</p>
+    <h1>5G Already Synchronizes Cobots in Production</h1>
+    <div class="two-col text-media">
+      <div>
+        <h3>Çelik et al., 2024 — what they built</h3>
+        <ul>
+          <li>Producer–consumer cobot lines <strong>coordinated entirely over 5G</strong> — no central PLC</li>
+          <li>Decentralized synchronization across heterogeneous arms &amp; tasks</li>
+          <li>Demonstrated on assembly + packaging cells in industry</li>
+        </ul>
+        <h3 style="margin-top:0.9em">Why this matters here</h3>
+        <ul>
+          <li>5G is <strong>already proven</strong> for tight industrial coordination — not a research promise</li>
+          <li>If cobots can sync over 5G, an RMFS fleet with <code>22 B</code> beacons certainly can</li>
+          <li>Removes the most common reviewer objection up front</li>
+        </ul>
+      </div>
+      <figure>
+        <span class="fig-tag">Fig.</span>
+        <img src="figures/celik_fig_5g_assembly.png" alt="5G-coordinated cobot assembly lines">
+        <figcaption>Producer–consumer assembly and packaging cells synchronized over 5G. <em>Çelik et al., 2024, Sensors, 24(18).</em></figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span></div>
+</section>
+
+<!-- ========================================
+     SLIDE 8 · BASELINE A (DDQN)
+     ======================================== -->
+<section class="slide" id="s8">
+  <div class="chrome"><span class="mark">§ 05 · BASELINE A</span><span class="pageno">08 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">No-communication reference</p>
+    <h1>Baseline A — No-Comm DDQN <span style="font-family:'JetBrains Mono',monospace;font-size:0.5em;color:var(--ox);letter-spacing:0.05em">K = 0</span></h1>
+    <div class="two-col media-text">
+      <figure>
+        <img src="figures/liu_fig1_grid_scenario.png" alt="Grid map workspace">
+        <figcaption>Grid workspace; multiple robots, distinct targets; local observation only. <em>Liu et al., 2021, Figs. 1–2.</em></figcaption>
+      </figure>
+      <div>
+        <ul>
+          <li>Decentralized DDQN, <strong>local observation only</strong></li>
+          <li>Avoidance is <em>emergent</em>, never coordinated</li>
+          <li>Holds in sparse regimes; <strong>fails under intersecting flows</strong></li>
+          <li>Anchors the <code>K = 0</code> point of our ablation</li>
+        </ul>
+        <small class="cite">Liu, Z. et al. (2021). <em>Sensors</em>, 21(3), 841.</small>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>DDQN</strong>Double Deep Q-Network</span></div>
+</section>
+
+<!-- ========================================
+     SLIDE 9 · BASELINE B PART 1 — Stack
+     ======================================== -->
+<section class="slide" id="s9">
+  <div class="chrome"><span class="mark">§ 05 · BASELINE B</span><span class="pageno">09 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Rule-heavy reference · stack view</p>
+    <h1>Baseline B — Rule-Heavy ROS Stack</h1>
+    <div class="two-col media-text">
+      <figure>
+        <img src="figures/walenta_fig1_system_components.png" alt="Walenta system components">
+        <figcaption>ROS-based decentralised AGV stack: route planning, sign-board arbitration, topological navigation. <em>Walenta et al., 2017, Fig. 1.</em></figcaption>
+      </figure>
+      <div>
+        <ul>
+          <li>Hand-crafted rules; <strong>explicit coordination topics</strong></li>
+          <li>Sign-boards + resource competition arbitrate priority</li>
+          <li>Robust, but <strong>engineering-intensive</strong> — not learned</li>
+          <li>Anchors the <strong>rule-based / high-message</strong> extreme</li>
+        </ul>
+        <small class="cite">Walenta, R. et al. (2017). <em>IEEE AFRICON</em>.</small>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span></div>
+</section>
+
+<!-- ========================================
+     SLIDE 10 · BASELINE C — IMPLEMENTED NOW
+     ======================================== -->
+<section class="slide" id="s10">
+  <div class="chrome"><span class="mark">§ 05 · BASELINE C · IMPLEMENTED</span><span class="pageno">10 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">What is actually running in this project</p>
+    <h1>Baseline C — Implemented Stack (Current)</h1>
+    <div class="grid-2x2">
+      <div class="card ox">
+        <h3>Simulator side (C#)</h3>
+        <p>GymServer runs with <strong>AgentAStar</strong> path planning via <code>gymconfig_astar.xconf</code>, giving a stable decentralized motion baseline.</p>
+      </div>
+      <div class="card ox">
+        <h3>Agent side (Python)</h3>
+        <p><strong>World Model</strong>: VAE + MDN-RNN + linear controller trained by <strong>CMA-ES</strong> in dream rollouts.</p>
+      </div>
+      <div class="card">
+        <h3>Why this is a baseline here</h3>
+        <p>This is the <em>currently implemented</em> executable stack, so all new communication ablations should be compared against this pipeline.</p>
+      </div>
+      <div class="card">
+        <h3>Interpretation in this talk</h3>
+        <p>DDQN remains a <strong>literature baseline</strong> (Liu et al., 2021). Baseline C is the <strong>project baseline</strong> for your actual experiments.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>VAE</strong>Variational Autoencoder</span>
+    <span class="ab"><strong>MDN-RNN</strong>Mixture Density Network — Recurrent Neural Network</span>
+    <span class="ab"><strong>CMA-ES</strong>Covariance Matrix Adaptation Evolution Strategy</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 11 · CENTRALIZED → DECENTRALIZED
+     ======================================== -->
+<section class="slide" id="s11">
+  <div class="chrome"><span class="mark">§ 06 · METHOD</span><span class="pageno">11 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">The architectural move</p>
+    <h1>From Centralized to Decentralized in RAWSim-O</h1>
+    <figure>
+      <img src="figures/arch_centralized_to_decentralized.png" alt="Centralized vs decentralized + StateBeacon" style="max-height:min(44vh,340px)">
+    </figure>
+    <p style="margin-top:0.7em"><strong>The gap this work closes.</strong> Centralized RAWSim-O <em>already has</em> global intent — decentralizing it creates the hidden-intent problem. <strong>StateBeacon</strong> is the minimal channel that restores just the intent bits lost in that transformation.</p>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 12 · STATEBEACON — with pulsing emblem
+     ======================================== -->
+<section class="slide" id="s12">
+  <div class="chrome"><span class="mark">§ 06 · STATEBEACON</span><span class="pageno">12 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">The proposed channel</p>
+    <h1>StateBeacon — What It Is</h1>
+    <div style="display:grid;grid-template-columns:0.8fr 2.2fr;gap:clamp(1rem,2vw,2rem);align-items:center">
+      <div>
+        <div class="beacon-emblem" aria-hidden="true">
+          <span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span>
+          <span class="core"></span>
+        </div>
+        <p class="beacon-payload">10&nbsp;Hz · 22&nbsp;B · TTL-bounded</p>
+      </div>
+      <div class="three-col">
+        <div class="card">
+          <h3>Payload</h3>
+          <p><code>{ id, t, pose, velocity, short&nbsp;path&nbsp;hint }</code></p>
+          <p>≈ <strong>22 bytes</strong> · stale beacons dropped by TTL.</p>
+        </div>
+        <div class="card">
+          <h3>Transport</h3>
+          <p>One ROS 2 topic per fleet, carried over 5G. <strong>No broker</strong>, no global plan stream.</p>
+          <p style="margin-top:0.5em"><span class="pill teal">10 Hz</span><span class="pill">best-effort</span></p>
+        </div>
+        <div class="card">
+          <h3>How the policy uses it</h3>
+          <p>Each AGV conditions on the <strong>K nearest peers'</strong> beacons.</p>
+          <p>Ablation knob: <code>0, 1, 3, all</code>.</p>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:0.9em"><strong>Why this specifically.</strong> Strictly <em>intent</em>, not plans. An AGV shares where it is and where it is going next — not its cost map, not its trajectory, not its reward. That is what makes <em>"minimal"</em> a technical statement, not a marketing one.</p>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span>
+    <span class="ab"><strong>TTL</strong>Time-To-Live</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 13 · AGV SCHEMATIC — where StateBeacon lives
+     ======================================== -->
+<section class="slide" id="s13">
+  <div class="chrome"><span class="mark">§ 06 · STATEBEACON · ON-VEHICLE</span><span class="pageno">13 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Where it lives on the AGV</p>
+    <h1>StateBeacon on the Vehicle Stack</h1>
+    <div class="two-col" style="grid-template-columns:1.35fr 1fr;align-items:center;gap:clamp(1rem,2vw,2rem)">
+      <figure>
+        <svg viewBox="0 0 600 360" style="width:100%;height:auto;max-height:min(48vh,380px);background:#fff;border:1px solid var(--rule);padding:10px;box-shadow:4px 4px 0 var(--paper-2)" aria-label="AGV schematic with StateBeacon publisher highlighted">
+          <!-- ground -->
+          <line x1="40" y1="290" x2="560" y2="290" stroke="#c9bda5" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+          <!-- chassis -->
+          <rect x="120" y="180" width="320" height="100" rx="10" fill="#fbf6ec" stroke="#161311" stroke-width="2"/>
+
+          <!-- wheels -->
+          <circle cx="180" cy="290" r="22" fill="#1a1a1a"/><circle cx="180" cy="290" r="8" fill="#3a342e"/>
+          <circle cx="380" cy="290" r="22" fill="#1a1a1a"/><circle cx="380" cy="290" r="8" fill="#3a342e"/>
+
+          <!-- VIO camera module (planned) -->
+          <rect x="240" y="150" width="80" height="28" rx="4" fill="#3a342e" stroke="#161311" stroke-width="1.5"/>
+          <circle cx="270" cy="164" r="9" fill="#1f4d4a"/>
+          <circle cx="270" cy="164" r="3.5" fill="#3b8b86"/>
+          <circle cx="295" cy="164" r="6" fill="#1f4d4a"/>
+          <circle cx="295" cy="164" r="2" fill="#3b8b86"/>
+
+          <!-- "future work" amber badge above camera -->
+          <rect x="232" y="128" width="96" height="15" rx="2" fill="#b8771a"/>
+          <text x="280" y="139" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#fbf6ec" font-weight="700">FUTURE WORK</text>
+
+          <!-- AprilTag fiducial in the environment -->
+          <g transform="translate(95 50)">
+            <rect x="0" y="0" width="34" height="34" fill="#161311"/>
+            <rect x="5" y="5" width="24" height="24" fill="#fbf6ec"/>
+            <rect x="10" y="10" width="6" height="6" fill="#161311"/>
+            <rect x="18" y="10" width="6" height="6" fill="#161311"/>
+            <rect x="10" y="18" width="6" height="6" fill="#161311"/>
+            <rect x="18" y="18" width="6" height="6" fill="#161311"/>
+            <rect x="14" y="14" width="6" height="6" fill="#fbf6ec"/>
+            <text x="17" y="48" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#3a342e">AprilTag</text>
+          </g>
+          <!-- ray from camera to AprilTag -->
+          <line x1="248" y1="160" x2="132" y2="80" stroke="#1f4d4a" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.65"/>
+
+          <!-- IMU small box (paired with VIO camera) -->
+          <rect x="150" y="160" width="50" height="20" rx="3" fill="#ebe2d0" stroke="#161311" stroke-width="1.2"/>
+          <text x="175" y="174" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#3a342e">IMU</text>
+
+          <!-- 5G antenna -->
+          <line x1="420" y1="180" x2="420" y2="118" stroke="#161311" stroke-width="2"/>
+          <circle cx="420" cy="113" r="6" fill="#8a2231"/>
+          <path d="M 405 100 Q 420 84 435 100" stroke="#8a2231" fill="none" stroke-width="1.5" opacity="0.55"/>
+          <path d="M 396 90  Q 420 70 444 90"  stroke="#8a2231" fill="none" stroke-width="1.5" opacity="0.35"/>
+
+          <!-- internal modules -->
+          <rect x="135" y="200" width="92" height="32" rx="3" fill="#ebe2d0" stroke="#161311" stroke-width="1"/>
+          <text x="181" y="220" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#161311">ROS 2 Node</text>
+
+          <rect x="240" y="200" width="120" height="32" rx="3" fill="#8a2231" stroke="#5e1620" stroke-width="1.2"/>
+          <text x="300" y="220" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#f3ecdf" font-weight="700">StateBeacon Pub</text>
+          <circle cx="350" cy="216" r="3.5" fill="#f3ecdf">
+            <animate attributeName="opacity" values="1;0.2;1" dur="1.6s" repeatCount="indefinite"/>
+          </circle>
+
+          <rect x="375" y="200" width="55" height="32" rx="3" fill="#ebe2d0" stroke="#161311" stroke-width="1"/>
+          <text x="402" y="220" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#161311">Policy</text>
+
+          <rect x="135" y="240" width="295" height="28" rx="3" fill="#ebe2d0" stroke="#161311" stroke-width="1"/>
+          <text x="282" y="258" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#161311">Local Sensing · Pose · Occupancy</text>
+
+          <!-- callouts -->
+          <line x1="282" y1="150" x2="55"  y2="115" stroke="#b8771a" stroke-width="1.2"/>
+          <circle cx="55"  cy="115" r="13" fill="#b8771a"/>
+          <text   x="55"  y="119" text-anchor="middle" fill="#fbf6ec" font-family="JetBrains Mono" font-size="12" font-weight="700">1</text>
+
+          <line x1="425" y1="100" x2="555" y2="60"  stroke="#3a342e" stroke-width="1"/>
+          <circle cx="555" cy="60"  r="13" fill="#161311"/>
+          <text   x="555" y="64"  text-anchor="middle" fill="#f3ecdf" font-family="JetBrains Mono" font-size="12" font-weight="700">2</text>
+
+          <line x1="135" y1="216" x2="40"  y2="200" stroke="#3a342e" stroke-width="1"/>
+          <circle cx="40"  cy="200" r="13" fill="#161311"/>
+          <text   x="40"  y="204" text-anchor="middle" fill="#f3ecdf" font-family="JetBrains Mono" font-size="12" font-weight="700">3</text>
+
+          <line x1="305" y1="200" x2="320" y2="105" stroke="#8a2231" stroke-width="2"/>
+          <circle cx="320" cy="100" r="16" fill="#8a2231"/>
+          <text   x="320" y="105" text-anchor="middle" fill="#f3ecdf" font-family="JetBrains Mono" font-size="13" font-weight="700">4</text>
+
+          <line x1="430" y1="216" x2="555" y2="200" stroke="#3a342e" stroke-width="1"/>
+          <circle cx="555" cy="200" r="13" fill="#161311"/>
+          <text   x="555" y="204" text-anchor="middle" fill="#f3ecdf" font-family="JetBrains Mono" font-size="12" font-weight="700">5</text>
+
+          <line x1="282" y1="268" x2="282" y2="332" stroke="#3a342e" stroke-width="1"/>
+          <circle cx="282" cy="335" r="13" fill="#161311"/>
+          <text   x="282" y="339" text-anchor="middle" fill="#f3ecdf" font-family="JetBrains Mono" font-size="12" font-weight="700">6</text>
+        </svg>
+        <figcaption>Side view — internal modules with StateBeacon publisher highlighted in oxblood.</figcaption>
+      </figure>
+      <ol style="padding-left:0;counter-reset:none">
+        <li style="padding-left:1.9em"><strong>VIO + AprilTag (planned)</strong> — visual odometry + fiducial corrections for local pose/occupancy</li>
+        <li style="padding-left:1.9em"><strong>5G modem + antenna</strong> — carries the beacon over the air</li>
+        <li style="padding-left:1.9em"><strong>ROS 2 runtime</strong> — DDS pub/sub middleware</li>
+        <li style="padding-left:1.9em;background:rgba(138,34,49,0.07);border-left:3px solid var(--ox);padding-top:0.3em;padding-bottom:0.3em"><strong style="color:var(--ox-deep)">StateBeacon publisher</strong> — 22 B intent message @ 10 Hz</li>
+        <li style="padding-left:1.9em"><strong>Decentralized policy</strong> — DDQN + K-peer beacon features</li>
+        <li style="padding-left:1.9em"><strong>Local sensing</strong> — pose, own path, neighborhood occupancy</li>
+      </ol>
+    </div>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span>
+    <span class="ab"><strong>DDQN</strong>Double Deep Q-Network</span>
+    <span class="ab"><strong>DDS</strong>Data Distribution Service</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 14 · COMM BUDGET — count-up bignum
+     ======================================== -->
+<section class="slide compact" id="s14">
+  <div class="chrome"><span class="mark">§ 07 · BUDGET</span><span class="pageno">14 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Back-of-envelope</p>
+    <h1>Communication Budget Is Small</h1>
+    <div class="two-col media-text">
+      <div>
+        <p><span class="mono">22 B · 10 Hz · 20 AGVs</span> ≈</p>
+        <p class="bignum"><span data-countup data-from="0" data-to="4.4" data-decimals="1">0.0</span><span class="unit">kbps</span></p>
+        <p class="bignum-label">application layer · excl. DDS overhead</p>
+        <p style="margin-top:0.9em">Wi-Fi 6 / 5G slice provides <strong>10⁴–10⁶ ×</strong> that budget. The channel is limited by <em>design</em>, not by link capacity.</p>
+        <div class="stats-row" style="grid-template-columns:1fr 1fr;margin-top:0.8em">
+          <div class="stat"><span class="label">Desktop</span><span class="val">sub-ms</span><span class="sub">95p latency @ 10 Hz</span></div>
+          <div class="stat"><span class="label">Raspberry Pi</span><span class="val">&lt; 5 ms</span><span class="sub">well inside loop</span></div>
+        </div>
+      </div>
+      <figure>
+        <img src="figures/kronauer_fig4_latency.png" alt="ROS 2 DDS latency">
+        <figcaption>ROS 2 (FastRTPS / CycloneDDS / Connext) 95p latency vs. publisher frequency. <em>Kronauer et al., 2021, Fig. 4.</em></figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span>
+    <span class="ab"><strong>DDS</strong>Data Distribution Service</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 15 · TRANSPORT
+     ======================================== -->
+<section class="slide compact" id="s15">
+  <div class="chrome"><span class="mark">§ 08 · TRANSPORT</span><span class="pageno">15 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Substitutable, by design</p>
+    <h1>Transport Is a Design Choice, Not a Claim</h1>
+    <p><strong>StateBeacon is defined by its payload</strong> — 22 B intent, TTL-bounded, 10 Hz. The transport is substitutable.</p>
+    <div class="three-col" style="margin-top:0.7em">
+      <div class="card">
+        <h3>Zenoh / DDS</h3>
+        <p><em>"DDS re-thought for edge and WAN."</em></p>
+        <p>Mesh-ready, brokerless. Drop-in via <code>rmw_zenoh</code>.</p>
+        <small class="cite">JIRS 2024 / 2025</small>
+      </div>
+      <div class="card">
+        <h3>MQTT</h3>
+        <p><em>"One broker, everyone connects to it."</em></p>
+        <p>IoT-simple; broker is a SPOF unless federated.</p>
+        <small class="cite">EMITTER 2018; ETCM 2018</small>
+      </div>
+      <div class="card">
+        <h3>OPC&nbsp;UA + TSN</h3>
+        <p><em>"Industrial bus with time guarantees."</em></p>
+        <p>Hard real-time — but needs TSN NICs; incompatible with 5G-only AGVs.</p>
+        <small class="cite">Sensors 2021; IJPCC 2021</small>
+      </div>
+    </div>
+    <p style="margin-top:0.7em"><strong>Decision.</strong> Primary = ROS 2 / FastDDS (continuity with RAWSim-O). A/B baseline = Zenoh (<code>rmw_zenoh</code>) — same topic, same payload. MQTT / OPC UA-TSN / ZeroMQ = future work.</p>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>AGV</strong>Automated Guided Vehicle</span>
+    <span class="ab"><strong>DDS</strong>Data Distribution Service</span>
+    <span class="ab"><strong>TTL</strong>Time-To-Live</span>
+    <span class="ab"><strong>TSN</strong>Time-Sensitive Networking</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 15 · WHY ROS 2 (table)
+     ======================================== -->
+<section class="slide compact" id="s16">
+  <div class="chrome"><span class="mark">§ 08 · TRANSPORT</span><span class="pageno">16 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Pre-empting the question</p>
+    <h1>Why This Pre-empts "Why ROS 2?"</h1>
+    <table>
+      <thead>
+        <tr><th>Stack</th><th>Decentralized</th><th>Latency @ 10 Hz</th><th>QoS</th><th>Integration</th><th>Fit for StateBeacon</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ROS 2 / DDS</td><td>High</td><td>High</td><td>High</td><td>Low</td><td><strong>Primary</strong></td></tr>
+        <tr><td>Zenoh</td><td>Very High</td><td>High</td><td>High</td><td>Low</td><td><strong>A/B baseline</strong></td></tr>
+        <tr><td>MQTT</td><td>Medium</td><td>Medium</td><td>Medium</td><td>Low</td><td>Deferred</td></tr>
+        <tr><td>OPC UA + TSN</td><td>High</td><td>Very High</td><td>Very High</td><td>High (HW)</td><td>Out of scope</td></tr>
+        <tr><td>Native DDS</td><td>High</td><td>Very High</td><td>High</td><td>Medium</td><td>Overkill @ 10 Hz</td></tr>
+        <tr><td>ZeroMQ custom</td><td>High</td><td>Very High</td><td>App-defined</td><td>High</td><td>Research-only</td></tr>
+      </tbody>
+    </table>
+    <ul style="margin-top:0.6em">
+      <li>The <strong>necessity claim is transport-agnostic</strong>: any stack honoring <code>22 B / 10 Hz / TTL</code> reproduces the effect.</li>
+      <li>ROS 2 chosen for <strong>continuity</strong>, not performance ceiling.</li>
+      <li>Zenoh A/B is the cheapest demonstration of transport independence.</li>
+    </ul>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>DDS</strong>Data Distribution Service</span>
+    <span class="ab"><strong>QoS</strong>Quality of Service</span>
+    <span class="ab"><strong>TTL</strong>Time-To-Live</span>
+    <span class="ab"><strong>TSN</strong>Time-Sensitive Networking</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 16 · EXPERIMENTAL DESIGN
+     ======================================== -->
+<section class="slide" id="s17">
+  <div class="chrome"><span class="mark">§ 09 · EXPERIMENTS</span><span class="pageno">17 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Causal &amp; fair</p>
+    <h1>Experimental Design</h1>
+    <div class="grid-2x2">
+      <div class="card">
+        <h3>Setup</h3>
+        <ul>
+          <li><strong>Simulator:</strong> RAWSim-O extended with peer-messaging bus</li>
+          <li><strong>Held constant:</strong> maps, seeds, fleet size, reward, capacity, training budget</li>
+        </ul>
+      </div>
+      <div class="card ox">
+        <h3>Factors</h3>
+        <ul>
+          <li><strong>Primary:</strong> <code>K ∈ {0, 1, 3, all}</code></li>
+          <li><strong>Stress:</strong> packet loss <code>{0, 10, 20 %}</code> · latency up to <strong>100 ms</strong></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Metrics</h3>
+        <ul>
+          <li><strong>Primary:</strong> collisions / 1 000 agent-steps</li>
+          <li><strong>Secondary:</strong> deadlock rate, tasks/hour, path efficiency</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Statistical scale</h3>
+        <ul>
+          <li>≥ 10 seeds per cell</li>
+          <li>95 % CIs · <strong>Holm–Bonferroni</strong> across K</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 17 · STATISTICAL DECISION
+     ======================================== -->
+<section class="slide" id="s18">
+  <div class="chrome"><span class="mark">§ 09 · STATISTICS</span><span class="pageno">18 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Hypothesis &amp; decision rule</p>
+    <h1>Statistical Decision Rule</h1>
+    <div class="two-col">
+      <div class="card ox">
+        <h3>H₀ — Null</h3>
+        <p>Communication does <strong>not</strong> reduce collision rate vs. <code>K = 0</code>.</p>
+      </div>
+      <div class="card" style="border-left-color:var(--teal)">
+        <h3>H₁ — Alternative</h3>
+        <p>Communication <strong>reduces</strong> collision rate vs. <code>K = 0</code>.</p>
+      </div>
+    </div>
+    <p style="margin-top:1em"><strong>Reject H₀</strong> when the 95 % CI of <code>collision(K=0) − collision(K&gt;0)</code> is <em>strictly positive</em>.</p>
+    <p>Effect size reported as <strong>relative collision reduction</strong> — scale-free across maps.</p>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 18 · EXPECTED SIGNATURE — animated SVG chart
+     ======================================== -->
+<section class="slide" id="s19">
+  <div class="chrome"><span class="mark">§ 09 · PREDICTIONS</span><span class="pageno">19 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">If the claim is true</p>
+    <h1>Expected Signature</h1>
+    <div class="two-col text-media" style="grid-template-columns:1fr 1.15fr">
+      <div>
+        <ol>
+          <li>Largest safety gain from <code>K = 0</code> → <code>K = 1..3</code></li>
+          <li>Diminishing returns beyond <code>K = 3</code></li>
+          <li>Rising loss / latency shifts performance back toward <code>K = 0</code></li>
+        </ol>
+        <blockquote style="font-size:clamp(0.95rem,1.5vw,1.2rem)">
+          Communication is <strong>necessary</strong>, but can remain <strong>minimal</strong>.
+        </blockquote>
+        <p style="font-size:var(--small-size)"><span class="pill ox">Falsifiers</span> If (1) absent → claim fails. If (2) absent → "more is always better" (different question). If (3) absent → channel quality irrelevant (suspect).</p>
+      </div>
+      <figure>
+        <svg viewBox="0 0 480 300" style="width:100%;height:auto;max-height:min(46vh,360px);background:#fff;border:1px solid var(--rule);padding:10px;box-shadow:4px 4px 0 var(--paper-2)" aria-label="Predicted collision rate vs K">
+          <!-- title (top-left, no overlap with chart or legend) -->
+          <text class="chart-label" x="70" y="22" style="fill:#8a2231;font-weight:700">Predicted collisions / 1k steps</text>
+          <!-- grid -->
+          <line class="chart-grid" x1="70" y1="70"  x2="450" y2="70"/>
+          <line class="chart-grid" x1="70" y1="120" x2="450" y2="120"/>
+          <line class="chart-grid" x1="70" y1="170" x2="450" y2="170"/>
+          <!-- axes -->
+          <line class="chart-axis" x1="70" y1="220" x2="450" y2="220"/>
+          <line class="chart-axis" x1="70" y1="50"  x2="70"  y2="220"/>
+          <!-- axis tick labels -->
+          <text class="chart-label" x="70"  y="240" text-anchor="middle">K=0</text>
+          <text class="chart-label" x="180" y="240" text-anchor="middle">K=1</text>
+          <text class="chart-label" x="300" y="240" text-anchor="middle">K=3</text>
+          <text class="chart-label" x="420" y="240" text-anchor="middle">K=all</text>
+          <text class="chart-label" x="14"  y="60">hi</text>
+          <text class="chart-label" x="14"  y="225">lo</text>
+          <!-- clean-link curve (solid ox) — collisions drop sharply, then plateau -->
+          <path class="draw-line l1" d="M 70 65 Q 120 80 180 135 Q 240 185 300 198 Q 360 202 420 200" stroke="#8a2231" stroke-width="2.6"/>
+          <!-- degraded curve (dashed teal) — drops then re-rises with loss -->
+          <path class="draw-line l2" d="M 70 65 Q 120 85 180 130 Q 240 140 300 115 Q 360 95  420 85"  stroke="#1f4d4a" stroke-width="2" stroke-dasharray="6 5"/>
+          <!-- dots on clean curve -->
+          <circle class="chart-dot d1" cx="70"  cy="65"  r="5" fill="#8a2231"/>
+          <circle class="chart-dot d2" cx="180" cy="135" r="5" fill="#8a2231"/>
+          <circle class="chart-dot d3" cx="300" cy="198" r="5" fill="#8a2231"/>
+          <circle class="chart-dot d4" cx="420" cy="200" r="5" fill="#8a2231"/>
+          <!-- legend (bottom-right, separated from plot) -->
+          <line x1="220" y1="278" x2="248" y2="278" stroke="#8a2231" stroke-width="2.6"/>
+          <text class="chart-label" x="254" y="282" style="fill:#161311">clean link</text>
+          <line x1="335" y1="278" x2="363" y2="278" stroke="#1f4d4a" stroke-width="2" stroke-dasharray="6 5"/>
+          <text class="chart-label" x="369" y="282" style="fill:#161311">w/ loss / latency</text>
+        </svg>
+        <figcaption>Predicted collision rate falls sharply from K=0 to K=1..3, plateaus, then degrades when channel loss/latency rises.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 19 · CONTRIBUTIONS
+     ======================================== -->
+<section class="slide" id="s20">
+  <div class="chrome"><span class="mark">§ 10 · CONTRIBUTIONS</span><span class="pageno">20 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">What this work contributes</p>
+    <h1>Contributions</h1>
+    <div class="grid-2x2">
+      <div class="card ox">
+        <h3>01 · Problem framing</h3>
+        <p>Formalize RMFS decentralization as a <strong>Dec-POMDP</strong> with peer intent as the missing observable — making "communication necessity" a <em>testable</em> claim.</p>
+      </div>
+      <div class="card ox">
+        <h3>02 · System</h3>
+        <p><strong>StateBeacon</strong> — 22-byte, TTL-bounded ROS 2 intent message. Fleet-scale budget ≈ <strong>4 kbps</strong>.</p>
+      </div>
+      <div class="card ox">
+        <h3>03 · Ablation</h3>
+        <p><code>K × loss × latency</code> matrix isolating the <strong>causal</strong> role of communication at matched compute.</p>
+      </div>
+      <div class="card ox">
+        <h3>04 · Infrastructure</h3>
+        <p>RAWSim-O extended with a peer-messaging bus; <strong>reproducible seeds &amp; configs</strong> released.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-abbr">
+    <span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span>
+    <span class="ab"><strong>Dec-POMDP</strong>Decentralized Partially Observable Markov Decision Process</span>
+    <span class="ab"><strong>TTL</strong>Time-To-Live</span>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 20 · CONCLUSION
+     ======================================== -->
+<section class="slide lead" id="s21">
+  <div class="chrome"><span class="mark">§ 10 · CONCLUSION</span><span class="pageno">21 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">In one breath</p>
+    <h1>Conclusion</h1>
+    <div class="conclusion-stack">
+      <div>Dense RMFS needs <strong style="color:var(--ox-bright)">intent sharing</strong>.</div>
+      <div>StateBeacon provides it <strong style="color:var(--ox-bright)">minimally</strong>.</div>
+      <div>Therefore, communication is <strong style="color:var(--ox-bright)">necessary</strong> — and sufficient in its lightweight form — for robust decentralized parity.</div>
+    </div>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span></div>
+</section>
+
+<!-- ========================================
+     SLIDE 21 · REFERENCES — CORE
+     ======================================== -->
+<section class="slide compact" id="s22">
+  <div class="chrome"><span class="mark">§ 11 · REFERENCES</span><span class="pageno">22 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Bibliography · core</p>
+    <h1>References — Core</h1>
+    <div class="refs">
+      <p>Çelik, A., Faccio, M., &amp; Rosati, G. (2024). Decentralized system synchronization among collaborative robots via 5G technology. <em>Sensors</em>, 24(18), 5942.</p>
+      <p>Gielis, J., Shankar, A., &amp; Prorok, A. (2022). A critical review of communications in multi-robot systems. <em>Current Robotics Reports</em>, 3, 213–225.</p>
+      <p>Kronauer, T., Pohlmann, J., Matthé, M., Smejkal, T., &amp; Fettweis, G. (2021). Latency analysis of ROS 2 multi-node systems. <em>ACM SenSys</em>.</p>
+      <p>Liu, Z., Chen, B., Zhou, H., Koushik, G., Hebert, M., &amp; Zhao, D. (2021). Non-communication decentralized multi-robot collision avoidance in grid map workspace with Double DQN. <em>Sensors</em>, 21(3), 841.</p>
+      <p>Merschformann, M., Lamballais, T., de Koster, M. B. M., &amp; Suhl, L. (2018). RAWSim-O: A simulation framework for robotic mobile fulfillment systems. <em>Logistics Research</em>.</p>
+      <p>Walenta, R., Schellekens, T., Ferrein, A., &amp; Schiffer, S. (2017). A decentralised system approach for controlling AGVs with ROS. <em>IEEE AFRICON</em>.</p>
+      <p>Zhang, K., Yang, Z., Liu, H., Zhang, T., &amp; Başar, T. (2018). Fully decentralized multi-agent reinforcement learning with networked agents. <em>ICML</em>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================
+     SLIDE 22 · REFERENCES — TRANSPORT
+     ======================================== -->
+<section class="slide compact" id="s23">
+  <div class="chrome"><span class="mark">§ 11 · REFERENCES</span><span class="pageno">23 / 23</span></div>
+  <div class="slide-content reveal">
+    <p class="eyebrow">Bibliography · transport spectrum</p>
+    <h1>References — Transport Spectrum</h1>
+    <div class="refs">
+      <p>Jiang, Y. et al. (2024). Comparison of middlewares in edge-to-edge and edge-to-cloud communication for distributed ROS 2 systems. <em>J. Intelligent &amp; Robotic Systems</em>.</p>
+      <p>Jiang, Y. et al. (2025). Performance comparison of ROS 2 middlewares for multi-robot mesh networks in planetary exploration. <em>JIRS</em>.</p>
+      <p>Dwiyasa, F. et al. (2018). Real performance evaluation on MQTT and CoAP in UNRPF for disaster multi-robot communication. <em>EMITTER</em>, 6(2).</p>
+      <p>Pico-Valencia, P. et al. (2018). Implementation of an IoT architecture based on MQTT for a multi-robot system. <em>IEEE ETCM</em>.</p>
+      <p>Bruckner, D. et al. (2021). OPC UA TSN: a next-generation network for Industry 4.0 and IIoT. <em>IJPCC</em>.</p>
+      <p>Pfrommer, J. et al. (2021). OPC UA PubSub in UDP-based multi-channel communication. <em>Sensors</em>, 21(4).</p>
+    </div>
+    <small class="cite" style="margin-top:1em">Figures reproduced from cited sources for academic review under fair-use for research presentation.</small>
+  </div>
+  <div class="slide-abbr"><span class="ab"><strong>TSN</strong>Time-Sensitive Networking</span></div>
+</section>
+
+<script>
+/* === Navigation + active-slide tracking + count-up === */
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const nav = document.querySelector('.nav-dots');
+  slides.forEach((s, i) => {
+    const a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.setAttribute('aria-label', 'Slide ' + (i + 1));
+    nav.appendChild(a);
+  });
+  const dots = Array.from(nav.children);
+
+  // Count-up helper — animates [data-countup] elements when their slide activates
+  function runCountups(slide) {
+    slide.querySelectorAll('[data-countup]').forEach((el) => {
+      if (el.dataset.done === '1') return;
+      el.dataset.done = '1';
+      const to = parseFloat(el.dataset.to);
+      const from = parseFloat(el.dataset.from || '0');
+      const decimals = parseInt(el.dataset.decimals || '0', 10);
+      const dur = 1400; const start = performance.now();
+      function tick(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const v = from + (to - from) * eased;
+        el.textContent = v.toFixed(decimals);
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  // Reset countup so it replays next time the slide enters view
+  function resetCountups(slide) {
+    slide.querySelectorAll('[data-countup]').forEach((el) => {
+      el.dataset.done = '';
+      const from = parseFloat(el.dataset.from || '0');
+      const decimals = parseInt(el.dataset.decimals || '0', 10);
+      el.textContent = from.toFixed(decimals);
+    });
+  }
+
+  // IntersectionObserver: toggle .is-active on the slide currently in view
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const idx = slides.indexOf(e.target);
+      if (e.isIntersecting && e.intersectionRatio > 0.55) {
+        e.target.classList.add('is-active');
+        dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+        document.body.classList.toggle('lead-active', e.target.classList.contains('lead'));
+        runCountups(e.target);
+      } else if (e.intersectionRatio < 0.2) {
+        e.target.classList.remove('is-active');
+        // Also reset reveal animations by toggling — handled via class removal
+        resetCountups(e.target);
+      }
+    });
+  }, { threshold: [0.0, 0.2, 0.55, 0.75] });
+  slides.forEach((s) => io.observe(s));
+
+  // Mark first slide active immediately so its reveal fires on load
+  requestAnimationFrame(() => {
+    slides[0].classList.add('is-active');
+    document.body.classList.toggle('lead-active', slides[0].classList.contains('lead'));
+  });
+
+  // Keyboard navigation
+  function go(delta) {
+    const cur = dots.findIndex((d) => d.classList.contains('active'));
+    const next = Math.max(0, Math.min(slides.length - 1, (cur < 0 ? 0 : cur) + delta));
+    slides[next].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); go(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); slides[0].scrollIntoView({ behavior: 'smooth' }); }
+    else if (e.key === 'End') { e.preventDefault(); slides[slides.length - 1].scrollIntoView({ behavior: 'smooth' }); }
+  });
+})();
+</script>
+</body>
+</html>
