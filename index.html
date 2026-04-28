@@ -317,7 +317,7 @@ tbody td:first-child { font-weight: 600; color: var(--ox-deep); }
 .bignum-label { font-family: "JetBrains Mono", monospace; font-size: var(--small-size); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.3em; }
 
 /* Outline list */
-.outline-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(0.4rem, 0.9vw, 0.8rem) clamp(1.4rem, 3vw, 2.4rem); }
+.outline-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: clamp(0.4rem, 0.9vw, 0.8rem) clamp(1.4rem, 3vw, 2.4rem); }
 .outline-list li { padding-left: 0; margin: 0; display: flex; gap: 0.8em; align-items: baseline; font-size: clamp(0.78rem, 1.05vw, 0.95rem); transition: transform 0.25s; }
 .outline-list li::before { display: none; }
 .outline-list li:hover { transform: translateX(4px); }
