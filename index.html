@@ -484,7 +484,7 @@ figure { position: relative; }
     <h1>Outline</h1>
     <ul class="outline-list">
       <li><span class="num">01</span><span><strong>Problem</strong> — coordination under partial observability</span></li>
-      <li><span class="num">02</span><span><strong>Claim</strong> — minimal peer comm is necessary, not optional</span></li>
+      <li><span class="num">02</span><span><strong>Hypothesis</strong> — minimal peer comm is necessary, not optional</span></li>
       <li><span class="num">03</span><span><strong>Why</strong> — four converging arguments</span></li>
       <li><span class="num">04</span><span><strong>Evidence</strong> — wireless &amp; 5G are mature</span></li>
       <li><span class="num">05</span><span><strong>Baselines</strong> — DDQN (paper), ROS (rule-heavy), and implemented World Model + CMA-ES</span></li>
@@ -517,15 +517,15 @@ figure { position: relative; }
       <div>
         <h3>Operating regime</h3>
         <ul>
-          <li>Fleet of <strong>O(10²) AGVs</strong> on a shared grid</li>
-          <li>Many-to-one flows at pick stations → <strong>intersecting intents</strong></li>
-          <li>Sensing: pose, local occupancy, own path</li>
-          <li><em>Hidden:</em> peer's next task, turn, stop</li>
+          <li>Fleet of <strong>~100 AGVs</strong> sharing one grid floor <small style="opacity:0.65">[Wurman et al. 2008; Merschformann et al. 2018]</small></li>
+          <li><strong>Many AGVs converge on a few pick stations</strong> — their paths must cross <small style="opacity:0.65">[Lamballais et al. 2017]</small></li>
+          <li>Each AGV knows only <em>its own position, nearby cells, and its own route</em> <small style="opacity:0.65">[Liu et al. 2021]</small></li>
+          <li>It <strong>cannot see</strong> what neighbors will do next — turn, stop, or pick <small style="opacity:0.65">[Gielis et al. 2022]</small></li>
         </ul>
-        <h3 style="margin-top:0.9em">Failure mode</h3>
+        <h3 style="margin-top:0.9em">What goes wrong</h3>
         <ul>
-          <li>Coordination misses → <strong>collisions, deadlock, throughput collapse</strong></li>
-          <li>Density amplifies the cost of guessing intent</li>
+          <li>Missed coordination → <strong>collisions, gridlock, throughput drops</strong> <small style="opacity:0.65">[Vivaldini et al. 2016]</small></li>
+          <li>The denser the floor, the more costly each wrong guess about a peer's next move <small style="opacity:0.65">[Liu et al. 2021]</small></li>
         </ul>
       </div>
     </div>
@@ -540,12 +540,12 @@ figure { position: relative; }
      SLIDE 4 · RESEARCH CLAIM
      ======================================== -->
 <section class="slide" id="s4">
-  <div class="chrome"><span class="mark">§ 02 · CLAIM</span><span class="pageno">04 / 23</span></div>
+  <div class="chrome"><span class="mark">§ 02 · HYPOTHESIS</span><span class="pageno">04 / 23</span></div>
   <div class="slide-content reveal">
-    <p class="eyebrow">Research claim</p>
-    <h1>Research Claim</h1>
+    <p class="eyebrow">Working hypothesis</p>
+    <h1>Hypothesis</h1>
     <p class="claim-quote">
-      In dense RMFS traffic, <strong>local sensing alone is insufficient</strong> for robust multi-AGV coordination. <strong>Minimal peer communication</strong> is the practical condition for closing the safety gap toward centralized-quality behavior.
+      When many AGVs share the same floor and their paths cross at pick stations, <strong>local sensing alone is not enough</strong> for safe coordination <small style="opacity:0.65">[Liu et al. 2021; Gielis et al. 2022]</small>. The goal is a <strong>decentralized fleet that matches centralized-quality behavior</strong> — and keeps running when the central planner goes down <small style="opacity:0.65">[Wurman et al. 2008; Walenta et al. 2017]</small>. <strong>Minimal peer-to-peer communication</strong> is what makes that possible <small style="opacity:0.65">[Zhang et al. 2018; Çelik et al. 2024]</small>.
     </p>
     <div class="grid-2x2" style="margin-top:0.4em">
       <div class="card">
@@ -553,8 +553,9 @@ figure { position: relative; }
         <p>Can decentralized control with <em>lightweight</em> communication beat no-comm decentralization on collision safety — without paying heavy bandwidth cost?</p>
       </div>
       <div class="card ox">
-        <h3>Falsifiable prediction</h3>
-        <p>Ablating the channel (<code>K → 0</code>) materially raises collisions at fixed compute. Restoring <code>K &gt; 0</code> closes most of the gap at <strong>&lt; 5 kbps</strong>.</p>
+        <h3>Testable prediction</h3>
+        <p style="font-size:0.82em;font-style:italic;opacity:0.85;margin-bottom:0.4em">A prediction specific enough that the experiment could prove it <em>wrong</em>.</p>
+        <p>If we <strong>turn the channel off</strong> (<code>K = 0</code>), collisions should rise sharply — even with the same training budget. <strong>Turn it back on</strong> (<code>K &gt; 0</code>) and most of that safety gap should close, using less than <strong>5 kbps</strong> of bandwidth.</p>
       </div>
     </div>
   </div>
@@ -574,23 +575,24 @@ figure { position: relative; }
     <h1>Why Communication Becomes Necessary</h1>
     <div class="grid-2x2">
       <div class="card ox">
-        <h3>01 · Partial observability hides intent</h3>
-        <p>Local sensors see <em>geometry</em>, not <em>decisions</em>. RMFS is a <strong>Dec-POMDP</strong> in which a stopped neighbor could be idle, picking, or about to turn — and the policy cannot tell which.</p>
+        <h3>01 · The setting is a Dec-POMDP</h3>
+        <p style="font-size:0.82em;font-style:italic;opacity:0.85;margin-bottom:0.4em"><strong>Dec-POMDP</strong> = a formal model where multiple agents act independently, each seeing only a slice of the world, with no shared view (Bernstein et al., 2002).</p>
+        <p>RMFS fits exactly: each AGV sees <em>geometry</em>, not its neighbors' <em>decisions</em>. A stopped peer could be idle, picking, or about to turn — the policy cannot tell which.</p>
       </div>
       <div class="card ox">
         <h3>02 · Reactive control breaks under density</h3>
-        <p>Without shared intent, two AGVs in a corridor resolve a conflict only by trial-and-error backoff. At pick stations these micro-failures <strong>compound</strong> into deadlock.</p>
+        <p>Without shared intent, two AGVs in a corridor only resolve conflict by <strong>trial-and-error backoff</strong>. At pick stations, these small failures <strong>compound into gridlock</strong>.</p>
       </div>
       <div class="card ox">
-        <h3>03 · Networked-MARL needs a comm graph</h3>
-        <p>Zhang et al. (2018): fully decentralized actor–critic converges <em>only</em> over a connected graph. Drop the edges → consensus vanishes → <strong>no convergence guarantee</strong>.</p>
+        <h3>03 · Networked MARL needs a comm graph</h3>
+        <p>Zhang et al. (2018) prove: fully decentralized actor–critic converges <em>only</em> over a connected message graph. Cut the edges → no convergence guarantee.</p>
       </div>
       <div class="card ox">
         <h3>04 · Empirical precedent points at RMFS</h3>
-        <p>Liu et al. (2021): non-comm avoidance works only in sparse grids with disjoint targets. They flag <strong>intersecting flows</strong> as the breaking regime — exactly RMFS.</p>
+        <p>Liu et al. (2021): no-comm avoidance works only in <em>sparse</em> grids with non-overlapping targets. They flag <strong>intersecting flows</strong> as the breaking regime — which is exactly RMFS.</p>
       </div>
     </div>
-    <small class="cite">Gielis et al. (2022) · Zhang et al. (2018) · Liu et al. (2021)</small>
+    <small class="cite">Bernstein et al. (2002) · Zhang et al. (2018) · Liu et al. (2021)</small>
   </div>
   <div class="slide-abbr">
     <span class="ab"><strong>RMFS</strong>Robotic Mobile Fulfillment System</span>
@@ -1208,12 +1210,16 @@ figure { position: relative; }
     <p class="eyebrow">Bibliography · core</p>
     <h1>References — Core</h1>
     <div class="refs">
+      <p>Bernstein, D. S., Givan, R., Immerman, N., &amp; Zilberstein, S. (2002). The complexity of decentralized control of Markov decision processes. <em>Mathematics of Operations Research</em>, 27(4), 819–840.</p>
       <p>Çelik, A., Faccio, M., &amp; Rosati, G. (2024). Decentralized system synchronization among collaborative robots via 5G technology. <em>Sensors</em>, 24(18), 5942.</p>
       <p>Gielis, J., Shankar, A., &amp; Prorok, A. (2022). A critical review of communications in multi-robot systems. <em>Current Robotics Reports</em>, 3, 213–225.</p>
       <p>Kronauer, T., Pohlmann, J., Matthé, M., Smejkal, T., &amp; Fettweis, G. (2021). Latency analysis of ROS 2 multi-node systems. <em>ACM SenSys</em>.</p>
       <p>Liu, Z., Chen, B., Zhou, H., Koushik, G., Hebert, M., &amp; Zhao, D. (2021). Non-communication decentralized multi-robot collision avoidance in grid map workspace with Double DQN. <em>Sensors</em>, 21(3), 841.</p>
+      <p>Lamballais, T., Roy, D., &amp; de Koster, M. B. M. (2017). Estimating performance in a robotic mobile fulfillment system. <em>European Journal of Operational Research</em>, 256(3), 976–990.</p>
       <p>Merschformann, M., Lamballais, T., de Koster, M. B. M., &amp; Suhl, L. (2018). RAWSim-O: A simulation framework for robotic mobile fulfillment systems. <em>Logistics Research</em>.</p>
+      <p>Vivaldini, K., Rocha, L. F., Martarelli, N. J., Becker, M., &amp; Moreira, A. P. (2016). Integrated tasks assignment and routing for the estimation of the optimal number of AGVs. <em>Int. J. Adv. Manuf. Tech.</em>, 82(1–4).</p>
       <p>Walenta, R., Schellekens, T., Ferrein, A., &amp; Schiffer, S. (2017). A decentralised system approach for controlling AGVs with ROS. <em>IEEE AFRICON</em>.</p>
+      <p>Wurman, P. R., D'Andrea, R., &amp; Mountz, M. (2008). Coordinating hundreds of cooperative, autonomous vehicles in warehouses. <em>AI Magazine</em>, 29(1), 9–20.</p>
       <p>Zhang, K., Yang, Z., Liu, H., Zhang, T., &amp; Başar, T. (2018). Fully decentralized multi-agent reinforcement learning with networked agents. <em>ICML</em>.</p>
     </div>
   </div>
