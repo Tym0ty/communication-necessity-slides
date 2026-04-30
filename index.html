@@ -963,11 +963,15 @@ figure { position: relative; }
     <h1>Transport Is a Design Choice, Not a Claim</h1>
     <p><strong>StateBeacon is defined by its payload</strong> — 22 B intent, TTL-bounded, 10 Hz. The transport is substitutable.</p>
     <div class="three-col" style="margin-top:0.7em">
-      <div class="card">
-        <h3>Zenoh / DDS</h3>
-        <p><em>"DDS re-thought for edge and WAN."</em></p>
-        <p>Mesh-ready, brokerless. Drop-in via <code>rmw_zenoh</code>.</p>
-        <small class="cite">JIRS 2024 / 2025</small>
+      <div class="card ox">
+        <h3>Zenoh — why consider it</h3>
+        <ul style="margin:0.3em 0;padding-left:1.1em;font-size:0.88em">
+          <li><strong>Brokerless mesh</strong> — no single point of failure if a node drops</li>
+          <li><strong>Lower overhead</strong> than DDS on lossy / wireless links</li>
+          <li><strong>Edge + WAN native</strong> — survives roaming between cells</li>
+          <li><strong>Drop-in</strong> via <code>rmw_zenoh</code> — same ROS 2 topic, zero code change</li>
+        </ul>
+        <small class="cite">Jiang et al. JIRS 2024 / 2025</small>
       </div>
       <div class="card">
         <h3>MQTT</h3>
